@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCB 训练监控</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0e1518; --panel: #162025; --line: #2a3b42; --text: #e6eef1;
+      --muted: #8aa0a8; --accent: #2ec4b6; --accent-dim: #1a8f84;
+      --ok: #3ddc97; --ng: #ff5a5f; --warn: #f0c808;
+      --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font); color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(46,196,182,0.16), transparent 55%),
+        var(--bg);
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 28px; border-bottom: 1px solid var(--line);
+      background: rgba(14,21,24,0.85);
+    }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-mark {
+      width: 14px; height: 36px; border-radius: 4px;
+      background: linear-gradient(180deg, var(--accent), #147a72);
+    }
+    .brand-name { font-weight: 700; }
+    .brand-sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .status {
+      font-family: var(--mono); font-size: 0.78rem; color: var(--muted);
+      border: 1px solid var(--line); padding: 8px 12px; border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--muted); }
+    .dot.on { background: var(--ok); box-shadow: 0 0 10px rgba(61,220,151,0.6); }
+    .dot.err { background: var(--ng); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 22px 28px 40px; }
+    .panel {
+      background: linear-gradient(180deg, rgba(28,42,48,0.95), rgba(22,32,37,0.98));
+      border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
+    }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; }
+    .meta { color: var(--muted); font-size: 0.84rem; display: flex; flex-wrap: wrap; gap: 10px 18px; }
+    .progress-bar {
+      margin: 16px 0 8px; height: 14px; border-radius: 999px;
+      background: #0a1012; border: 1px solid var(--line); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+      transition: width 0.35s ease;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+    .kpi {
+      background: rgba(10,16,18,0.65); border: 1px solid var(--line);
+      border-radius: 12px; padding: 14px;
+    }
+    .kpi .label { color: var(--muted); font-size: 0.78rem; }
+    .kpi .value { font-family: var(--mono); font-size: 1.25rem; margin-top: 6px; font-weight: 600; }
+    .chart {
+      margin-top: 16px; height: 220px; border: 1px solid var(--line);
+      border-radius: 12px; background: #0a1012; padding: 10px 12px;
+    }
+    .chart svg { width: 100%; height: 100%; display: block; }
+    .log-box {
+      margin-top: 14px; max-height: 280px; overflow: auto;
+      font-family: var(--mono); font-size: 0.78rem; line-height: 1.55;
+      background: #0a1012; border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px 14px; white-space: pre-wrap; color: #b7c9cf;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .wrap { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <div>
+        <div class="brand-name">PCB Train Monitor</div>
+        <div class="brand-sub">Mask R-CNN 训练过程</div>
+      </div>
+    </div>
+    <div class="status" id="runStatus"><span class="dot" id="dot"></span>连接中…</div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <h2>训练进度</h2>
+      <div class="meta" id="metaRow">等待日志…</div>
+      <div class="progress-bar"><div class="progress-fill" id="bar"></div></div>
+      <div class="meta" style="margin-top:8px">
+        <span id="percentText">0%</span>
+        <span id="epochText">—</span>
+        <span id="updatedText"></span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">当前 Loss</div><div class="value" id="kpiLoss">—</div></div>
+        <div class="kpi"><div class="label">Train Loss</div><div class="value" id="kpiTrain">—</div></div>
+        <div class="kpi"><div class="label">Val Loss</div><div class="value" id="kpiVal">—</div></div>
+        <div class="kpi"><div class="label">Best 更新</div><div class="value" id="kpiBest">0</div></div>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="log-box" id="logBox">等待训练日志输出…</div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, n=4) => (v == null || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(n);
+
+    function setStatus(text, mode) {
+      $("dot").className = "dot " + (mode || "");
+      $("runStatus").innerHTML = `<span class="dot ${mode || ""}" id="dot"></span>${text}`;
+    }
+
+    function drawChart(series) {
+      const el = $("chart");
+      if (!series || series.length < 2) {
+        el.innerHTML = '<div style="color:#8aa0a8;padding:12px;font-size:0.85rem">loss 曲线将随迭代更新</div>';
+        return;
+      }
+      const w = 1000, h = 200, pad = 24;
+      const losses = series.map(s => Number(s.loss)).filter(Number.isFinite);
+      if (losses.length < 2) return;
+      const min = Math.min(...losses), max = Math.max(...losses);
+      const span = Math.max(1e-6, max - min);
+      const pts = series.map((s, i) => {
+        const x = pad + (i / (series.length - 1)) * (w - pad * 2);
+        const y = pad + (1 - (Number(s.loss) - min) / span) * (h - pad * 2);
+        return `${x},${y}`;
+      }).join(" ");
+      el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+        <polyline fill="none" stroke="#2ec4b6" stroke-width="3" points="${pts}" />
+        <text x="${pad}" y="16" fill="#8aa0a8" font-size="14">${max.toFixed(3)}</text>
+        <text x="${pad}" y="${h - 6}" fill="#8aa0a8" font-size="14">${min.toFixed(3)}</text>
+      </svg>`;
+    }
+
+    async function tick() {
+      try {
+        const res = await fetch("/api/train/status?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        const running = !!d.running && !d.done;
+        setStatus(d.done ? "训练完成" : running ? "训练中" : "等待训练", d.done ? "" : running ? "on" : "");
+
+        $("bar").style.width = `${Number(d.percent) || 0}%`;
+        $("percentText").textContent = `${(Number(d.percent) || 0).toFixed(1)}%`;
+        $("epochText").textContent = d.epoch
+          ? `Epoch ${d.epoch}/${d.total_epochs}` + (d.iter ? ` · Iter ${d.iter}/${d.iters_per_epoch}` : "")
+          : "—";
+        $("updatedText").textContent = d.updated_at ? `刷新 ${d.updated_at}` : "";
+
+        $("kpiLoss").textContent = fmt(d.latest_loss);
+        $("kpiTrain").textContent = fmt(d.latest_train_loss);
+        $("kpiVal").textContent = fmt(d.latest_val_loss);
+        $("kpiBest").textContent = d.best_updates ?? 0;
+
+        const ck = d.checkpoints || {};
+        $("metaRow").textContent =
+          `设备 ${d.device || "—"} · train ${d.train_size ?? "—"} / val ${d.val_size ?? "—"}` +
+          ` · best ${ck.best ? ck.best.size_mb + "MB" : "尚未保存"}` +
+          (d.source ? " · 日志已连接" : " · 未找到日志");
+
+        drawChart(d.loss_series || []);
+        $("logBox").textContent = (d.recent_logs || []).join("\n") || "暂无日志";
+        $("logBox").scrollTop = $("logBox").scrollHeight;
+      } catch (e) {
+        setStatus("监控异常: " + (e && e.message ? e.message : e), "err");
+        $("logBox").textContent =
+          "无法拉取 /api/train/status\n请确认地址是 http://127.0.0.1:8001/train\n" +
+          String(e && e.message ? e.message : e);
+      }
+    }
+
+    tick();
+    setInterval(tick, 2000);
+  </script>
+</body>
+</html>

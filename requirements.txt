@@ -1,0 +1,14 @@
+# PyTorch：按本机 CUDA 情况安装，示例 CUDA 12.1：
+# pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1.0
+torchvision>=0.16.0
+numpy>=1.24.0,<2.0.0
+opencv-python>=4.8.0
+Pillow>=9.0.0
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+SQLAlchemy>=2.0.0
+pymysql>=1.1.0
+cryptography>=41.0.0
+tqdm>=4.66.0

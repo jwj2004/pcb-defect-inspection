@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCB 智能视觉质检与缺陷分析 · 项目4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <div>
+        <div class="brand-name">PCB-AOI · 项目4</div>
+        <div class="brand-sub">智能视觉质检 · Mask R-CNN 六类缺陷分割</div>
+      </div>
+    </div>
+    <div class="status" id="healthStatus">连接中…</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel upload-panel">
+      <h2>图像上传与推理</h2>
+      <p class="hint">支持 JPG/PNG。建议先训练权重；可将标准板图放入 <code>templates_pcb/</code> 启用配准。</p>
+
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <span id="dropText">点击或拖拽 PCB 图像到此处</span>
+      </label>
+
+      <div class="controls">
+        <label><input type="checkbox" id="enableEnhance" checked /> 去噪/增强</label>
+        <label><input type="checkbox" id="enableAlign" checked /> 模板配准</label>
+        <label class="slider-label">
+          分数阈值
+          <input type="range" id="scoreThresh" min="0.1" max="0.9" step="0.05" value="0.5" />
+          <span id="scoreVal">0.50</span>
+        </label>
+      </div>
+
+      <button class="btn primary" id="inspectBtn" disabled>开始质检</button>
+      <div class="msg" id="msg"></div>
+    </section>
+
+    <section class="panel preview-panel">
+      <h2>检测预览</h2>
+      <div class="preview-grid">
+        <figure>
+          <figcaption>原图</figcaption>
+          <img id="origImg" alt="原图预览" />
+        </figure>
+        <figure>
+          <figcaption>标注结果</figcaption>
+          <img id="annImg" alt="标注预览" />
+        </figure>
+      </div>
+      <div class="result-card" id="resultCard" hidden>
+        <div class="judgment" id="judgment">—</div>
+        <div class="metrics" id="metrics"></div>
+        <ul class="defect-list" id="defectList"></ul>
+      </div>
+    </section>
+
+    <section class="panel records-panel">
+      <div class="records-head">
+        <h2>质检记录</h2>
+        <div class="records-actions">
+          <select id="filterJudgment">
+            <option value="">全部</option>
+            <option value="OK">OK</option>
+            <option value="NG">NG</option>
+          </select>
+          <button class="btn ghost" id="refreshBtn">刷新</button>
+          <a class="btn ghost" href="/api/export/csv" download>导出 CSV</a>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>文件</th>
+              <th>判定</th>
+              <th>缺陷数</th>
+              <th>面积</th>
+              <th>时间</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

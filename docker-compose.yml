@@ -1,0 +1,44 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: pcb_aoi_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: pcb_aoi
+      MYSQL_USER: pcb
+      MYSQL_PASSWORD: pcb123456
+    ports:
+      - "3306:3306"
+    volumes:
+      - pcb_mysql_data:/var/lib/mysql
+    command: ["--default-authentication-plugin=mysql_native_password", "--character-set-server=utf8mb4"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot123456"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    container_name: pcb_aoi_api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PCB_DB_DIALECT: mysql
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: pcb
+      MYSQL_PASSWORD: pcb123456
+      MYSQL_DATABASE: pcb_aoi
+      PCB_API_PORT: 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+      - ./templates_pcb:/app/templates_pcb
+      - ./VOCdevkit:/app/VOCdevkit:ro
+
+volumes:
+  pcb_mysql_data:
